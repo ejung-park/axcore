@@ -1,0 +1,40 @@
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+.idea/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Dependencies / build / Python
+node_modules/
+dist/
+build/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Local data / logs / experimental outputs
+data/
+uploads/
+volumes/
+backups/
+benchmark-artifacts/
+*.log
+
+# Documents (including docs/agent/ AI tool settings) are kept local
+/docs/

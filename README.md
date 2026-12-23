@@ -1,52 +1,59 @@
-# axcore
+# AXCore
 
-기업 문서를 권한에 맞게 검색하고, 근거를 확인하며 질의응답하는 RAG 시스템을 직접 구현해 배우는 프로젝트.
+Enterprise AI & Workflow Platform
 
-## 현재 상태
+AXCore는 기업의 문서를 한곳에서 관리하고, AI를 통해 필요한 정보를 찾아 검토와 승인까지 이어갈 수 있도록 설계하는 업무 플랫폼입니다.
 
-- 2026-12-22: 문서와 디렉터리 뼈대만 생성. 애플리케이션 구현·설치·배포·성능 측정은 아직 하지 않았다.
-- `docs/original/`에 첨부된 원본 3개를 대조하여 `docs/`에 반영했다. [문서 안내와 적용 기준](docs/README.md)을 참고한다. 원본은 보존했다.
-- 성능·비용·정확도·장애 복구 수치는 모두 미측정이며, 목표 수치도 측정 조건과 함께 별도로 합의한다.
+계약서, 견적서, 업무 매뉴얼 등 다양한 문서에서 질문에 대한 답과 출처를 함께 확인하고, 여러 문서의 주요 내용을 비교할 수 있는 환경을 지향합니다. 조직과 사용자별 접근 권한을 바탕으로 문서 관리부터 업무 처리까지 연결합니다.
 
-## 학습 방식
+> 현재 기획·설계 단계입니다.
 
-사용자가 직접 코드를 작성한다. AI는 단계별 설명, 작은 예제, 질문, 코드 리뷰를 제공한다. 명시적인 구현 요청 전에는 소스·테스트·실행 설정을 자동 생성하지 않는다. [학습 규칙](CLAUDE.md)을 먼저 읽는다.
+## 기술 아키텍처
 
-## 문서 안내
+아래는 확정된 설계 방향이며, 구현·검증 완료를 의미하지 않습니다. 백엔드는 도메인별 모듈을 하나의 애플리케이션으로 구성하고, 문서 처리용 Worker를 별도 프로세스로 실행하는 **모듈러 모놀리스** 구조를 지향합니다.
 
-| 문서 | 내용 |
+| 영역 | 기술 및 역할 |
 | --- | --- |
-| [PRD](docs/PRD.md) | 사용자, 범위, 수용 기준 |
-| [UIUX](docs/UIUX.md) | Figma 화면·상태·접근성 설계 |
-| [Architecture](docs/ARCHITECTURE.md) | 구성, 데이터 흐름, 기술 비교 |
-| [Roadmap](docs/ROADMAP.md) | 학습 단계와 완료 조건 |
-| [Security](docs/SECURITY.md) | 권한, 데이터 보호, 보안 검증 |
-| [Learning log](docs/LEARNING_LOG.md) | 이해·실습·실패·검증 기록 |
-| [ADR](docs/adr/README.md) | 기술 결정과 대안 |
-| [Benchmarks](docs/benchmarks/README.md) | 재현 가능한 성능·복구 실험 |
+| Frontend | React, TypeScript, Vite를 기반으로 구성합니다. Ant Design은 UI 컴포넌트, TanStack Query는 서버 상태 조회·캐시·갱신을 담당합니다. |
+| Backend | FastAPI, Pydantic으로 API와 입력·출력 검증을 구성하고, SQLAlchemy와 Alembic으로 데이터 접근과 스키마 변경을 관리합니다. 요청 처리는 `Router → Service → Repository`로 책임을 분리합니다. |
+| 데이터·권한·벡터 검색 | PostgreSQL에 업무 데이터, 문서 메타데이터, 권한 정보를 저장하고 pgvector로 벡터 검색을 구성합니다. |
+| 문서 객체 저장 | MinIO에 원본 문서와 처리 산출물을 저장합니다. |
+| 비동기 문서 처리 | Redis를 작업 큐의 브로커로 사용하고, 별도 Celery Worker가 파싱·청킹·임베딩·색인과 실패 작업 재시도를 수행하도록 설계합니다. |
+| RAG·LLM | Retrieval로 접근 가능한 문서의 후보를 검색하고, Reranking으로 관련도를 재평가합니다. LLM Adapter로 모델 호출을 분리하며 Ollama를 초기 로컬 모델 실행 환경으로 사용합니다. |
+| 실행·배포 | Docker로 개발·실행 환경을 구성하고, AWS 배포를 목표로 합니다. 구체적인 배포 서비스와 운영 구성은 후속 설계에서 결정합니다. |
 
-## 예정 기술과 디렉터리
-
-React / Vite / TypeScript, FastAPI, PostgreSQL / pgvector, Redis / Celery, MinIO를 학습 대상으로 삼는다. pgvector와 Milvus는 같은 데이터와 조건에서 비교한다. RAG는 프레임워크 없이 Python으로 먼저 이해하고, 이후 LangChain → LangGraph → MCP 도입 여부를 평가한다. 확정되지 않은 버전이나 외부 서비스 계약은 없다.
-
-```text
-frontend/         React 클라이언트 예정
-backend/          FastAPI API 예정
-workers/          문서 처리 작업 예정
-infra/            Docker 및 운영 구성 예정
-tests/            기능·통합·보안·복구 검증 예정
-docs/adr/         설계 결정 기록
-docs/benchmarks/  실험 계획 및 측정 기록
+```mermaid
+flowchart TD
+    UI["Frontend · React / TypeScript / Vite<br/>Ant Design / TanStack Query"] --> API
+    subgraph Backend["FastAPI · 모듈러 모놀리스"]
+        API["Router → Service → Repository<br/>Pydantic / SQLAlchemy / Alembic"]
+        RAG["Retrieval → Reranking"]
+        LLM["LLM Adapter"]
+        API --> RAG --> LLM
+    end
+    API --> DB[("PostgreSQL + pgvector<br/>데이터 / 권한 / 벡터")]
+    API --> OBJ[("MinIO · 문서 객체")]
+    API --> Q["Redis · 작업 큐"]
+    Q --> W["Celery Worker · 별도 프로세스<br/>파싱 → 청킹 → 임베딩 → 색인 / 재시도"]
+    W --> OBJ
+    W --> DB
+    W --> LLM
+    RAG --> DB
+    LLM --> O["Ollama"]
 ```
 
-위 구현 디렉터리에는 폴더 용도를 적은 `index.md`만 존재한다. 실행 명령은 아직 없다. Node.js·패키지 관리자는 향후 프로젝트 Docker 환경에서만 사용한다. PHP/Composer가 필요해져도 Docker로 관리한다. 호스트에 런타임을 설치하지 않는다. 버전은 실제 Docker 설정을 작성할 때 결정한다.
+다이어그램은 논리적 의존 관계를 나타냅니다. Worker의 LLM Adapter 사용은 공통 모듈 활용을 뜻하며, API 프로세스 경유를 전제하지 않습니다.
 
-## 저장소와 에이전트 상태
+### 후속 확장 및 비교
 
-Git은 로컬 초기화만 한다. 원격 저장소 생성·연결·공개·푸시는 별도 요청 전 수행하지 않는다. 실제 문서·비밀값·사용자 데이터·로컬 저장소 볼륨을 커밋하지 않는다.
+- **Milvus**: pgvector 기반 검색을 먼저 구현·측정한 뒤, 데이터 규모와 검색 요구에 따라 성능·운영 복잡도를 비교합니다.
+- **LangChain**: 기본 RAG 흐름을 직접 구현하고 검증한 뒤, 구성 요소 연결과 통합의 필요성을 평가합니다.
+- **LangGraph**: 상태를 갖는 다단계 AI 작업 흐름이 필요할 때 도입을 검토합니다.
+- **MCP**: 외부 도구·데이터 연동을 표준화할 필요가 생기면 적용을 검토합니다.
 
-AI 도구의 설정·지침·작업 기록은 중앙 경로 없이 프로젝트의 `docs/agent/` 아래(`.claude/`, `.omc/`, `CLAUDE.md`)에서 관리한다. 프로젝트 루트의 `.claude`, `.omc`, `CLAUDE.md`는 그 위치를 가리키는 심볼릭 링크다. 문서는 `.gitignore`의 `/docs/`로, 루트의 링크는 `.git/info/exclude`로 Git에서 제외한다. 프로젝트 루트 `CLAUDE.md`는 공유 학습 규칙이다. 기존 전역 인증/런타임 파일은 이동하지 않는다.
+### 핵심 설계 원칙
 
-## 다음 작업
-
-PRD 범위와 조직 A/B 권한 사례 검토 → Figma 흐름 검토 → 첫 ADR 작성 → 사용자의 명시적 요청 후 Docker 개발 환경을 직접 구성한다.
+- **단계적 도입**: 모든 기술을 초기부터 도입하지 않습니다. pgvector를 우선 사용하고, 측정 결과와 요구사항에 근거해 확장합니다.
+- **권한 격리·보안**: 조직·사용자별 접근 범위를 API, 문서 객체 접근, 검색 후보 선정 단계에 일관되게 적용하도록 설계합니다. 권한 없는 문서가 LLM 입력이나 응답 출처에 포함되지 않는지 검증합니다.
+- **장애 복구**: 작업 상태 추적, 제한된 재시도, 중복 실행에 안전한 처리, 실패 작업 재처리를 설계하고 저장 데이터의 백업·복원 절차를 검증합니다.
+- **검증 지향**: 기능 동작, 검색 품질, 성능, 권한 차단과 복구 시나리오를 실제로 확인합니다. 계획과 측정 결과를 구분하고, 검증하지 않은 기능·성과를 완료로 표현하지 않습니다.

@@ -14,7 +14,7 @@ AXCore는 기업의 문서를 한곳에서 관리하고, AI를 통해 필요한 
 
 | 영역 | 기술 및 역할 |
 | --- | --- |
-| Frontend | React, TypeScript, Vite를 기반으로 구성합니다. Ant Design은 UI 컴포넌트, TanStack Query는 서버 상태 조회·캐시·갱신을 담당합니다. |
+| Frontend | React, TypeScript, Vite를 기반으로 구성합니다. shadcn/ui와 Tailwind CSS는 UI 컴포넌트와 스타일, TanStack Query는 서버 상태 조회·캐시·갱신을 담당합니다. |
 | Backend | FastAPI, Pydantic으로 API와 입력·출력 검증을 구성하고, SQLAlchemy와 Alembic으로 데이터 접근과 스키마 변경을 관리합니다. 요청 처리는 `Router → Service → Repository`로 책임을 분리합니다. |
 | 데이터·권한·벡터 검색 | PostgreSQL에 업무 데이터, 문서 메타데이터, 권한 정보를 저장하고 pgvector로 벡터 검색을 구성합니다. |
 | 문서 객체 저장 | MinIO에 원본 문서와 처리 산출물을 저장합니다. |
@@ -24,7 +24,7 @@ AXCore는 기업의 문서를 한곳에서 관리하고, AI를 통해 필요한 
 
 ```mermaid
 flowchart TD
-    UI["Frontend · React / TypeScript / Vite<br/>Ant Design / TanStack Query"] --> API
+    UI["Frontend · React / TypeScript / Vite<br/>shadcn/ui / Tailwind CSS / TanStack Query"] --> API
     subgraph Backend["FastAPI · 모듈러 모놀리스"]
         API["Router → Service → Repository<br/>Pydantic / SQLAlchemy / Alembic"]
         RAG["Retrieval → Reranking"]

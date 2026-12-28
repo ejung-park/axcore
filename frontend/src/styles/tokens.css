@@ -1,0 +1,43 @@
+:root {
+    /* 모든 회사에서 같은 색. 화면 코드에는 색상 값을 직접 쓰지 않고 이 이름만 쓴다. */
+    --background: #ffffff;
+    --foreground: #17212e;
+    --card: #ffffff;
+    --card-foreground: #17212e;
+    --popover: #ffffff;
+    --popover-foreground: #17212e;
+    --primary: #0b57c4;
+    --primary-foreground: #ffffff;
+    --secondary: #f4f6f8;
+    --secondary-foreground: #17212e;
+    --muted: #f4f6f8;
+    --muted-foreground: #526070;
+    --accent: #dce9fb;
+    --accent-foreground: #083f8f;
+    --destructive: #a3260f;
+    --success: #0c6b45;
+    --warning: #8a4b00;
+    --border: #dfe4ea;
+    --input: #a9b5c2;
+    --ring: #0b57c4;
+    --radius: 0.5rem;
+
+    /* 왼쪽 메뉴 색은 회사 설정에서 읽어 바꾼다. 글자색은 배경에 맞춰 함께 바꾼다. */
+    --sidebar: #eef2f6;
+    --sidebar-foreground: #17212e;
+    --sidebar-muted-foreground: #526070;
+    --sidebar-border: #cdd6df;
+    --sidebar-primary: #0b57c4;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #dfe6ee;
+    --sidebar-accent-foreground: #17212e;
+    --sidebar-ring: #0b57c4;
+}
+
+/* 직원 화면과 로그인 화면의 주요 색 */
+.theme-user {
+    --primary: #5a2fa8;
+    --ring: #5a2fa8;
+    --accent: #e3d9f5;
+    --accent-foreground: #3f1f7a;
+}

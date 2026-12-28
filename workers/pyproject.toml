@@ -1,0 +1,8 @@
+[project]
+name = "axcore-workers"
+version = "0.1.0"
+description = "AXCore 작업 프로세스"
+requires-python = ">=3.14"
+dependencies = [
+    "celery[redis]==5.7.0",
+]

@@ -1,0 +1,105 @@
+# 개발 환경. 전체 실행: docker compose up
+# 화면: http://localhost:5173 또는 http://회사이름.localhost:5173
+# API:  http://localhost:8000/api/v1/health
+# DB와 Redis는 컨테이너끼리만 쓰고 바깥으로 열지 않는다.
+name: axcore
+
+x-python: &python
+  build:
+    context: ./infra/docker/python
+  working_dir: /app
+
+services:
+  frontend:
+    build:
+      context: ./infra/docker/frontend
+    working_dir: /app
+    # 의존성을 맞춘 뒤 개발 서버를 연다. 컨테이너 밖에서 접속하려면 0.0.0.0 으로 열어야 한다.
+    command: sh -c "pnpm install && pnpm dev --host 0.0.0.0 --port 5173"
+    ports:
+      # 내 컴퓨터에서만 접속되게 127.0.0.1 로 묶는다.
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app
+      # 아래 두 볼륨이 호스트 폴더를 가려, node_modules 가 호스트에 생기지 않는다.
+      - frontend_node_modules:/app/node_modules
+      - pnpm_store:/pnpm/store
+    environment:
+      # 저장해도 화면이 바뀌지 않으면 true 로 바꾼다. (맥에서 파일 변경 감지가 늦을 때)
+      CHOKIDAR_USEPOLLING: "false"
+    depends_on:
+      - backend
+
+  backend:
+    <<: *python
+    command: sh -c "uv sync && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./backend:/app
+      - backend_venv:/venv
+      - uv_cache:/uv-cache
+    environment: &app-env
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    <<: *python
+    command: sh -c "uv sync && uv run celery -A worker.app worker --loglevel=info"
+    volumes:
+      - ./workers:/app
+      - worker_venv:/venv
+      - uv_cache:/uv-cache
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql
+      - ./infra/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8.2.13-bookworm
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  frontend_node_modules:
+  pnpm_store:
+  backend_venv:
+  worker_venv:
+  uv_cache:
+  db_data:
+  redis_data:

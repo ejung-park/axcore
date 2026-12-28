@@ -1,0 +1,17 @@
+/*
+ * 스타일의 입구. main.tsx 는 이 파일만 불러온다.
+ *
+ *   tokens.css  색과 모서리 값. 회사 설정으로 바뀌는 값도 여기에 있다.
+ *   theme.css   토큰을 Tailwind 클래스 이름과 잇는다. 글자 크기와 글꼴도 여기서 정한다.
+ *   base.css    모든 화면에 깔리는 기본 모양
+ *
+ * 화면마다 따로 쓰는 CSS 파일은 만들지 않는다. 모양은 components/ui 의 컴포넌트가 갖는다.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@import "./tokens.css";
+@import "./theme.css";
+@import "./base.css";
